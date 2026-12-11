@@ -1,0 +1,21 @@
+title = "Gemini Codex Bridge"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "personal-home-directory"
+description = "Absolute path to a user's macOS or Linux home directory"
+regex = '''/(?:Users|home)/[a-zA-Z0-9_-]+/'''
+
+[[rules.allowlists]]
+description = "Documented placeholder home directories"
+regexTarget = "match"
+regexes = [
+  '''^/(?:Users|home)/(?:you|username|yourname|your-user|example|example-user)/$''',
+]
+
+[[rules]]
+id = "private-macos-identifier"
+description = "Private local macOS bundle and service namespace"
+regex = '''local\.(?!gemini-codex-bridge\b|example\b)[a-z0-9_-]+\.'''

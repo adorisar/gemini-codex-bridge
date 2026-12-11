@@ -1,0 +1,2003 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Gemini Codex Bridge</title>
+<style nonce="__CSP_NONCE__">
+:root {
+  --bg: #F4F6F8;
+  --surface: #FFFFFF;
+  --surface-subtle: #EAEFF4;
+  --line: #D8E0E8;
+  --ink: #0F172A;
+  --muted: #475569;
+  --accent: #1D4ED8;
+  --accent-hover: #1E40AF;
+  --accent-light: #EFF6FF;
+  --ok: #0F766E;
+  --warn: #B45309;
+  --danger: #BE123C;
+  --text-title: 18px;
+  --text-body: 15px;
+  --text-small: 13px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: var(--text-body)/1.55 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+button, input, textarea, select { font: inherit; color: inherit; }
+button, summary, select { cursor: pointer; }
+button:disabled, input:disabled, select:disabled { cursor: default; opacity: .58; }
+button, a, input, textarea, select, summary { -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+h1, h2, h3, p, ul, dl, dd { margin: 0; }
+h1 {
+  font-size: 36px;
+  line-height: 1.18;
+  letter-spacing: -.035em;
+  font-weight: 780;
+  overflow-wrap: anywhere;
+}
+h2 { font-size: var(--text-title); line-height: 1.35; font-weight: 720; }
+h3 { font-size: inherit; font-weight: 680; }
+p { max-inline-size: 65ch; }
+a { color: var(--accent); text-underline-offset: .19em; }
+a:hover { color: var(--accent-hover); }
+.mono, code, pre { font-family: ui-monospace, monospace; }
+.meta { color: var(--muted); font-size: var(--text-small); }
+.wrap { overflow-wrap: anywhere; min-width: 0; }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.masthead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.frame {
+  width: min(100%, 1440px);
+  margin-inline: auto;
+  padding-inline: 48px;
+}
+.masthead-inner {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+  min-height: 70px;
+}
+.wordmark {
+  font-size: 26px;
+  line-height: 1;
+  letter-spacing: -.05em;
+  font-weight: 850;
+  white-space: nowrap;
+}
+.toolbar-actions, .actions { display: flex; align-items: center; gap: 8px 14px; }
+.toolbar-actions { justify-content: flex-end; gap: 8px; }
+.actions { flex-wrap: wrap; }
+.control, .segments > button, .segments > label, .text-action {
+  transition: background-color 160ms var(--ease), color 160ms var(--ease), border-color 160ms var(--ease);
+}
+.control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 13px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-weight: 650;
+  white-space: nowrap;
+}
+.control:hover:not(:disabled) { background: var(--surface-subtle); }
+.primary { border-color: var(--accent); background: var(--accent); color: var(--surface); }
+.primary:hover:not(:disabled) { border-color: var(--accent-hover); background: var(--accent-hover); }
+.refresh { min-width: 40px; padding-inline: 9px; }
+.refresh-icon { font-size: var(--text-title); line-height: 1; }
+.pairing-count {
+  min-width: 1.6em;
+  padding-inline: .35em;
+  border-radius: 12px;
+  color: var(--surface);
+  background: var(--accent);
+  font-size: var(--text-small);
+  line-height: 1.5;
+}
+.segments {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+  flex-shrink: 0;
+}
+.segments > button, .segments > label {
+  position: relative;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 38px;
+  padding: 5px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 650;
+  white-space: nowrap;
+}
+.segments > :first-child { border-radius: 6px 0 0 6px; }
+.segments > :last-child { border-radius: 0 6px 6px 0; }
+.segments > * + * { border-inline-start: 1px solid var(--line); }
+.segments > :is(button, label):hover { background: var(--surface-subtle); }
+.segments > [aria-selected="true"], .segments > label:has(input:checked) {
+  background: var(--accent-light);
+  color: var(--accent);
+}
+.segments > label { cursor: pointer; }
+.segments > label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
+.masthead .segments { background: var(--bg); }
+main.frame { padding-block: 34px 48px; }
+.page-heading, .section-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+}
+.page-heading { margin-bottom: 23px; }
+.section-heading { margin-bottom: 14px; }
+.task-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  margin-bottom: 18px;
+}
+.search { position: relative; display: block; min-width: 0; }
+.search::before, .search::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  color: var(--muted);
+}
+.search::before {
+  width: 10px;
+  height: 10px;
+  top: 12px;
+  left: 13px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+.search::after {
+  width: 6px;
+  height: 1.5px;
+  background: currentColor;
+  top: 24px;
+  left: 23px;
+  transform: rotate(45deg);
+  transform-origin: left center;
+}
+.search input { padding-left: 37px; }
+.task-toolbar .search { width: min(100%, 400px); }
+input:not([type="checkbox"], [type="radio"]), textarea, select {
+  min-width: 0;
+  min-height: 40px;
+  border: 1px solid #94A3B8;
+  border-radius: 6px;
+  background: var(--surface);
+  padding-block: 7px;
+  padding-right: 10px;
+}
+input:not([type="checkbox"], [type="radio"]), textarea { width: 100%; }
+input:not([type="checkbox"], [type="radio"], [type="search"]), textarea, select { padding-left: 10px; }
+input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
+.text-action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  text-align: start;
+  font-weight: 650;
+  text-decoration: none;
+  text-underline-offset: .19em;
+}
+.text-action:hover:not(:disabled) { color: var(--accent-hover); text-decoration: underline; }
+.danger, .danger:hover:not(:disabled), .error { color: var(--danger); }
+.task-table { background: var(--surface); border-block: 1px solid var(--line); }
+table { width: 100%; border-collapse: collapse; table-layout: fixed; text-align: start; }
+th {
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-subtle);
+  text-align: start;
+  font-size: var(--text-small);
+  font-weight: 680;
+  color: var(--muted);
+}
+th:nth-child(1) { width: 24%; }
+th:nth-child(2) { width: 11%; }
+th:nth-child(3) { width: 26%; }
+th:nth-child(4) { width: 25%; }
+th:nth-child(5) { width: 14%; }
+td {
+  padding: 14px 16px;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+tbody tr + tr { border-top: 1px solid var(--line); }
+.tree-project { background: var(--surface-subtle); }
+.tree-project td { grid-column: 1 / -1; }
+.tree-project .actions { align-items: center; }
+.tree-toggle { font-weight: 700; }
+.context-badge, .active-count { display: inline-block; padding: 1px 7px; border-radius: 6px; background: var(--bg); color: var(--muted); font-size: var(--text-small); }
+.context-warn { color: #92400E; background: #FEF3C7; }
+.context-heavy { color: #991B1B; background: #FEE2E2; }
+#batch-menu { position: relative; }
+.batch-options { position: absolute; z-index: 2; inset-inline-end: 0; width: max-content; padding: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
+.batch-options button { display: block; width: 100%; text-align: start; }
+.cell-task .actions { gap: 0 10px; font-size: var(--text-small); }
+.task-label { display: block; font-weight: 720; margin-bottom: 3px; }
+.session-child .cell-task, .link-row.session-child { padding-inline-start: 32px; }
+.session-role { display: block; color: var(--accent); font-size: var(--text-small); }
+.source-chat { color: var(--muted); font-size: var(--text-small); overflow-wrap: anywhere; }
+.session-edit { font-size: var(--text-small); }
+.task-worktree { margin-top: 7px; }
+.task-worktree .actions { gap: 0 12px; font-size: var(--text-small); }
+.worktree-conflict { color: var(--warn); }
+.phase { font-size: var(--text-small); font-weight: 680; color: var(--muted); }
+.phase-work { color: var(--accent); }
+.phase-review { color: var(--warn); }
+.phase-complete { color: var(--ok); }
+.thread-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 0 12px; }
+.thread-id { min-width: 0; overflow-wrap: anywhere; font-size: var(--text-small); }
+a.thread-id { font-weight: 590; }
+.project-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 12px; }
+.project-actions select { font-size: var(--text-small); min-height: 34px; max-width: 100%; }
+.project-actions .text-action, .thread-actions .text-action { font-size: var(--text-small); }
+.queue-label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.queue-switch {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  width: 38px;
+  height: 22px;
+  margin: 0;
+  padding: 2px;
+  border: 1px solid #64748B;
+  border-radius: 12px;
+  background: var(--surface-subtle);
+  cursor: pointer;
+  transition: background-color 160ms var(--ease), border-color 160ms var(--ease);
+}
+.queue-switch::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition: transform 160ms var(--ease), background-color 160ms var(--ease);
+}
+.queue-switch:checked { background: var(--accent); border-color: var(--accent); }
+.queue-switch:checked::before { background: var(--surface); transform: translateX(16px); }
+.mobile-label { display: none; }
+.empty { padding: 16px 0; color: var(--muted); }
+.task-table .empty { padding-inline: 16px; }
+.project-layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 32px; align-items: stretch; }
+.project-index {
+  position: sticky;
+  top: 94px;
+  align-self: start;
+  padding-right: 24px;
+  border-right: 1px solid var(--line);
+  min-width: 0;
+}
+.project-index h2, .project-index .search { margin-bottom: 12px; }
+.project-nav { border-top: 1px solid var(--line); max-height: calc(100dvh - 224px); overflow-y: auto; }
+.project-item {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+  padding: 12px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-inline-start: 2px solid transparent;
+  background: transparent;
+  text-align: start;
+  overflow-wrap: anywhere;
+  transition: background-color 160ms var(--ease), border-color 160ms var(--ease);
+}
+.project-item:hover { background: var(--surface-subtle); }
+.project-item[aria-current="true"] { background: var(--accent-light); border-inline-start-color: var(--accent); }
+.project-item[aria-current="true"] strong { color: var(--accent); }
+.project-main { min-width: 0; background: var(--surface); padding: 24px 28px; }
+.project-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px 24px;
+  flex-wrap: wrap;
+  padding-bottom: 22px;
+}
+.project-head h1 { margin-bottom: 5px; }
+.project-head p:not(.meta) { margin-top: 10px; }
+.project-head .actions { justify-content: flex-end; }
+.project-section { border-top: 1px solid var(--line); padding-block: 21px; }
+.project-section:last-child { padding-bottom: 0; }
+.rows { padding: 0; list-style: none; }
+.rows > li { border-top: 1px solid var(--line); }
+.link-row {
+  display: grid;
+  align-items: start;
+  grid-template-columns: 106px minmax(0, 1fr) auto;
+  gap: 4px 16px;
+  padding-block: 12px;
+}
+.link-title { font-weight: 680; }
+.link-row .actions .text-action { min-height: 25px; }
+.context { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px 24px; }
+.context dt { font-size: var(--text-small); font-weight: 650; color: var(--muted); }
+.context dd { margin-top: 4px; }
+#key-docs { padding-inline-start: 19px; }
+details { margin-top: 18px; }
+summary { color: var(--accent); font-weight: 650; }
+.prompt-label { margin-top: 12px; }
+pre {
+  margin: 5px 0 0;
+  padding: 12px;
+  background: var(--bg);
+  font-size: var(--text-small);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.workspace-form { display: flex; gap: 10px; align-items: flex-end; max-width: 720px; margin-bottom: 25px; }
+.workspace-form label { flex: 1; }
+.codex-settings { margin: 0 0 24px; padding: 16px; border: 1px solid var(--line); background: var(--surface); }
+.codex-settings fieldset { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; min-width: 0; margin: 12px 0 0; padding: 0; border: 0; }
+.codex-settings input { max-width: 100%; }
+.codex-settings [role=status]:not(:empty) { margin-top: 8px; }
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+}
+.workspace-section > h2 { margin-bottom: 14px; }
+.workspace-section .search { margin-bottom: 12px; max-width: 380px; }
+.workspace-list { background: var(--surface); border-bottom: 1px solid var(--line); }
+.workspace-row { display: flex; align-items: center; gap: 8px 18px; justify-content: space-between; padding: 12px 15px; }
+.workspace-row .text-action { flex-shrink: 0; }
+.workspace-list + .empty { padding-block: 12px; }
+dialog {
+  width: min(520px, calc(100% - 24px));
+  max-height: calc(100dvh - 32px);
+  padding: 22px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+dialog::backdrop { background: rgb(15 23 42 / 45%); }
+dialog h2 { margin-bottom: 14px; }
+dialog form { display: grid; gap: 12px; }
+.field { display: grid; gap: 4px; min-width: 0; }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+textarea { resize: vertical; }
+.dialog-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+.dialog-actions .meta { margin-inline-end: auto; }
+.dialog-error:empty { display: none; }
+.pairing-fields { display: grid; gap: 14px; min-width: 0; border: 0; margin: 0; padding: 0; }
+.pairing-list { list-style: none; padding: 0; max-height: 30dvh; overflow-y: auto; }
+.pairing-list:empty, #pairing-status:empty, #pairing-feedback:empty { display: none; }
+.pairing-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 4px; border-bottom: 1px solid var(--line); }
+.pairing-row button { flex: none; }
+#pairing-feedback:not(.error) { color: var(--ok); }
+.choices { max-height: min(36vh, 280px); overflow: auto; }
+.choice { display: flex; align-items: flex-start; gap: 8px; padding: 8px 3px; border-bottom: 1px solid var(--line); }
+.choice input { flex: none; width: 16px; height: 16px; accent-color: var(--accent); }
+.notice {
+  position: fixed;
+  z-index: 3;
+  bottom: 14px;
+  right: 16px;
+  max-width: min(460px, calc(100% - 32px));
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  padding: 10px 14px;
+  box-shadow: 0 4px 16px rgb(15 23 42 / 9%);
+}
+.notice.error { border-left-color: var(--danger); }
+.notice:empty { display: none; }
+@media (max-width: 1040px) {
+  .frame { padding-inline: 26px; }
+  th, td { padding-inline: 10px; }
+  .project-layout { gap: 22px; }
+  .project-main { padding-inline: 20px; }
+}
+@media (max-width: 760px) {
+  .frame { padding-inline: 16px; }
+  .masthead-inner { gap: 8px; min-height: 60px; }
+  .wordmark { font-size: 24px; }
+  .masthead .segments > button { padding-inline: 8px; }
+  .refresh-text { display: none; }
+  main.frame { padding-block: 23px 32px; }
+  h1 { font-size: 29px; }
+  .page-heading { margin-bottom: 16px; }
+  .task-toolbar { gap: 9px; margin-bottom: 14px; }
+  .task-toolbar .search { width: 100%; }
+  #task-filters { flex-wrap: wrap; max-width: 100%; }
+  #task-filters > label { padding-inline: 7px; gap: 3px; }
+  #batch-menu { margin-inline-start: auto; }
+  .segments > button, .segments > label { min-height: 36px; }
+  table, tbody { display: block; }
+  thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  tbody tr {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "task task" "thread thread" "projects queue";
+    align-items: start;
+    gap: 7px 12px;
+    padding: 13px 12px 11px;
+  }
+  td { min-width: 0; padding: 0; }
+  .cell-task { grid-area: task; }
+  .session-child .cell-task, .link-row.session-child { padding-inline-start: 16px; }
+  .cell-task .task-label { padding-inline-end: 80px; }
+  .cell-phase { position: absolute; inset: 13px 12px auto auto; }
+  .cell-thread { grid-area: thread; }
+  .cell-projects { grid-area: projects; }
+  .cell-queue { grid-area: queue; }
+  .mobile-label { display: block; font-size: var(--text-small); color: var(--muted); }
+  .thread-actions { flex-wrap: nowrap; gap: 6px; }
+  .thread-actions .thread-id { letter-spacing: -.02em; }
+  .thread-actions .text-action { flex-shrink: 0; min-height: 28px; }
+  .queue-label { min-height: 32px; }
+  .project-actions .text-action { min-height: 28px; }
+  .project-layout, .split { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .project-index { position: static; border: 0; padding: 0; }
+  .project-nav { max-height: 164px; overflow-y: auto; }
+  .project-item { display: flex; justify-content: space-between; align-items: baseline; min-height: 41px; gap: 8px; padding: 7px 10px; }
+  .project-item .meta { flex-shrink: 0; }
+  .project-main { padding: 16px 12px; }
+  .project-head .actions { justify-content: flex-start; }
+  .link-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "kind actions" "info info";
+    align-items: center;
+  }
+  .link-row > :first-child { grid-area: kind; }
+  .link-row > :nth-child(2) { grid-area: info; }
+  .link-row > :last-child { grid-area: actions; }
+}
+@media (max-width: 620px) {
+  .masthead-inner { grid-template-columns: auto 1fr; padding-block: 8px; }
+  .masthead .segments { grid-row: 2; grid-column: 1 / -1; }
+  .masthead .segments > button { flex: 1; }
+  .toolbar-actions { grid-column: 2; grid-row: 1; }
+}
+@media (max-width: 450px) {
+  .masthead .frame { padding-inline: 8px; }
+  .masthead-inner { gap: 6px; }
+  .masthead .segments > button { padding-inline: 5px; }
+  .masthead .segments > button, .toolbar-actions { font-size: var(--text-small); }
+  .toolbar-actions { gap: 4px; }
+  .toolbar-actions .control { padding-inline: 5px; min-height: 37px; }
+  .toolbar-actions .refresh { min-width: 29px; }
+  .context { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; }
+}
+</style>
+</head>
+<body>
+<header class="masthead">
+  <div class="masthead-inner frame">
+    <strong class="wordmark">Gemini Codex Bridge</strong>
+    <nav class="segments" role="tablist" aria-label="工作台视图" id="view-tabs">
+      <button type="button" role="tab" id="tab-tasks" aria-controls="view-tasks" aria-selected="true" data-view="tasks">任务总览</button>
+      <button type="button" role="tab" id="tab-projects" aria-controls="view-projects" aria-selected="false" tabindex="-1" data-view="projects">项目空间</button>
+      <button type="button" role="tab" id="tab-workspaces" aria-controls="view-workspaces" aria-selected="false" tabindex="-1" data-view="workspaces">工作区</button>
+    </nav>
+    <div class="toolbar-actions">
+      <button type="button" class="control" id="open-pairing" aria-haspopup="dialog" aria-controls="pairing-dialog">配对审批<span class="pairing-count" id="pairing-count" hidden></span></button>
+      <button type="button" class="control primary" id="new-project">新建项目</button>
+      <button type="button" class="control refresh" id="refresh" aria-label="刷新" title="刷新"><span class="refresh-icon" aria-hidden="true">↻</span><span class="refresh-text">刷新</span></button>
+    </div>
+  </div>
+</header>
+
+<main class="frame">
+  <section role="tabpanel" id="view-tasks" aria-labelledby="tab-tasks">
+    <div class="page-heading">
+      <h1>任务总览</h1>
+      <p class="meta" id="task-count" aria-live="polite"></p>
+    </div>
+    <div class="task-toolbar">
+      <label class="search">
+        <span class="sr-only">搜索任务</span>
+        <input type="search" id="task-search" placeholder="搜索任务、会话或项目" autocomplete="off">
+      </label>
+      <div class="segments" role="group" id="task-filters" aria-label="筛选任务">
+        <label><input class="sr-only" type="radio" name="task-filter" value="active" checked>活跃 <span id="count-active">0</span></label>
+        <label><input class="sr-only" type="radio" name="task-filter" value="review">待验收 <span id="count-review">0</span></label>
+        <label><input class="sr-only" type="radio" name="task-filter" value="archived">已归档 <span id="count-archived">0</span></label>
+        <label><input class="sr-only" type="radio" name="task-filter" value="all">全部 <span id="count-all">0</span></label>
+      </div>
+      <details id="batch-menu">
+        <summary>批量归档</summary>
+        <div class="batch-options">
+          <button type="button" data-archive-mode="completed">归档已完成任务</button>
+          <button type="button" data-archive-mode="stale">归档超过 3 天无活动任务</button>
+        </div>
+      </details>
+    </div>
+    <div class="task-table">
+      <table role="table" aria-label="桥接任务">
+        <thead role="rowgroup"><tr role="row">
+          <th scope="col">任务</th><th scope="col">执行阶段</th><th scope="col">关联会话</th><th scope="col">所属项目</th><th scope="col">desktop_queue</th>
+        </tr></thead>
+        <tbody id="task-list" role="rowgroup"></tbody>
+      </table>
+      <p id="tasks-empty" class="empty">正在读取任务…</p>
+    </div>
+  </section>
+
+  <section role="tabpanel" id="view-projects" aria-labelledby="tab-projects" hidden>
+    <div class="project-layout">
+      <aside class="project-index" aria-labelledby="project-list-title">
+        <h2 id="project-list-title">项目列表</h2>
+        <label class="search">
+          <span class="sr-only">搜索项目</span>
+          <input type="search" id="project-search" placeholder="搜索项目名称或标识" autocomplete="off">
+        </label>
+        <nav class="project-nav" id="projects" aria-label="项目列表"></nav>
+        <p class="empty" id="projects-empty">正在读取项目…</p>
+      </aside>
+      <div class="project-main">
+        <section id="project-empty">
+          <h1>项目空间</h1>
+          <p class="empty" id="project-empty-message">选择一个项目查看详情。</p>
+        </section>
+        <article id="project" hidden>
+          <div class="project-head">
+            <div class="wrap">
+              <h1 id="project-name"></h1>
+              <p id="project-slug" class="meta mono"></p>
+              <p id="project-description"></p>
+            </div>
+            <div class="actions">
+              <button type="button" class="control primary" id="copy-gemini">复制 Gemini 接棒提示词</button>
+              <button type="button" class="text-action" id="copy-codex">复制 Codex / AGY 交接词</button>
+              <button type="button" class="text-action" id="edit-project">编辑</button>
+              <button type="button" class="text-action danger" id="delete-project">删除</button>
+            </div>
+          </div>
+          <section class="project-section" aria-labelledby="links-title">
+            <div class="section-heading">
+              <h2 id="links-title">关联任务与会话</h2>
+              <div class="actions">
+                <button type="button" class="text-action" id="discover">绑定已有</button>
+                <button type="button" class="text-action" id="add-gemini">添加 Gemini 对话</button>
+              </div>
+            </div>
+            <ul class="rows" id="links"></ul>
+            <p id="no-links" class="empty" hidden>还没有关联任务或会话。</p>
+          </section>
+          <section class="project-section" aria-labelledby="context-title">
+            <h2 class="section-heading" id="context-title">项目上下文</h2>
+            <dl class="context">
+              <div><dt>外部记忆检索词</dt><dd id="memory-tag" class="wrap"></dd></div>
+              <div><dt>关键文档</dt><dd><ul id="key-docs" class="wrap"></ul><p id="no-docs" class="meta">未登记</p></dd></div>
+            </dl>
+            <details id="preview">
+              <summary>预览接棒提示词</summary>
+              <h3 class="prompt-label">Gemini</h3><pre id="gemini-preview"></pre>
+              <h3 class="prompt-label">Codex / AGY</h3><pre id="codex-preview"></pre>
+            </details>
+          </section>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section role="tabpanel" id="view-workspaces" aria-labelledby="tab-workspaces" hidden>
+    <h1 class="page-heading">工作区</h1>
+    <form id="codex-settings" class="codex-settings" aria-labelledby="codex-settings-title">
+      <h2 id="codex-settings-title">Codex 默认模型设置</h2>
+      <fieldset id="codex-fields" disabled>
+        <label class="field">新会话模型<input id="codex-model" list="codex-models" class="mono" required maxlength="200" autocomplete="off" spellcheck="false" placeholder="选择或输入模型"></label>
+        <datalist id="codex-models"></datalist>
+        <label class="field">推理强度<select id="codex-effort" required></select></label>
+        <button type="submit" class="control primary">保存</button>
+      </fieldset>
+      <p id="codex-settings-status" class="meta" role="status"></p>
+    </form>
+    <form id="workspace-form" class="workspace-form">
+      <label class="field">绝对目录路径<input name="path" class="mono" required autocomplete="off" spellcheck="false" placeholder="/Users/…/项目目录"></label>
+      <button type="submit" class="control primary">添加工作区</button>
+    </form>
+    <div class="split">
+      <section class="workspace-section" aria-labelledby="registered-title">
+        <h2 id="registered-title">已登记工作区</h2>
+        <ul id="workspace-list" class="rows workspace-list"></ul>
+        <p id="workspace-empty" class="empty">正在读取工作区…</p>
+      </section>
+      <section class="workspace-section" aria-labelledby="candidates-title">
+        <h2 id="candidates-title">Codex 近期未登记目录</h2>
+        <label class="search">
+          <span class="sr-only">搜索近期目录</span>
+          <input type="search" id="candidate-search" placeholder="按目录名或路径过滤" autocomplete="off">
+        </label>
+        <ul id="workspace-candidates" class="rows workspace-list"></ul>
+        <p id="workspace-candidate-status" class="empty">正在查找近期目录…</p>
+      </section>
+    </div>
+  </section>
+</main>
+<p id="status" class="notice" role="status" aria-live="polite"></p>
+
+<dialog id="pairing-dialog" aria-labelledby="pairing-title">
+  <h2 id="pairing-title">配对审批</h2>
+  <form id="pairing-form">
+    <p class="meta" id="pairing-status">正在读取配对请求…</p>
+    <fieldset class="pairing-fields" id="pairing-fields">
+      <legend class="sr-only">核对并批准配对编号</legend>
+      <ul class="pairing-list" id="pairing-list" aria-label="待批准的连接"></ul>
+      <label class="field">配对编号<input id="pairing-reference" placeholder="粘贴配对编号，如 2552721C54E100EE" autocomplete="off" spellcheck="false" required></label>
+    </fieldset>
+    <p id="pairing-feedback" role="status"></p>
+    <div class="dialog-actions">
+      <button type="button" class="control" data-close>关闭</button>
+      <button type="submit" class="control primary" id="pairing-submit">批准连接</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="session-dialog" aria-labelledby="session-dialog-title">
+  <h2 id="session-dialog-title">编辑任务会话</h2>
+  <form id="session-form">
+    <label class="field">自定义会话名<input name="session_name" maxlength="160" autofocus></label>
+    <label class="field">Gemini 对话名<input name="source_chat" maxlength="160"></label>
+    <div class="fields">
+      <label class="field">会话角色<select name="session_role"><option value="main">⭐ 主会话</option><option value="subagent">↳ 子 Agent</option></select></label>
+      <label class="field">归属父任务<select name="parent_task_id"></select></label>
+    </div>
+    <p class="dialog-error error" role="status" id="session-error"></p>
+    <div class="dialog-actions">
+      <button type="button" class="control" data-close>取消</button><button class="control primary" type="submit">保存会话</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="worktree-dialog" aria-labelledby="worktree-dialog-title">
+  <h2 id="worktree-dialog-title"></h2>
+  <form id="worktree-form">
+    <p class="meta mono wrap" id="worktree-target"></p>
+    <label class="field" id="worktree-strategy">合并方式
+      <select name="strategy">
+        <option value="no-ff">保留分支提交（--no-ff）</option>
+        <option value="squash">压缩为一个提交（--squash）</option>
+      </select>
+    </label>
+    <p class="dialog-error error wrap" role="status" id="worktree-error"></p>
+    <div class="dialog-actions">
+      <button type="button" class="control" data-close>取消</button>
+      <button type="submit" class="control primary" id="worktree-submit"></button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="project-dialog" aria-labelledby="project-dialog-title">
+  <h2 id="project-dialog-title"></h2>
+  <form id="project-form">
+    <div class="fields">
+      <label class="field">项目名称<input name="name" required maxlength="120" autofocus></label>
+      <label class="field">项目标识（slug）<input name="slug" class="mono" required maxlength="64" pattern="[a-z0-9][a-z0-9_\-]{0,63}" placeholder="例如 live2d"></label>
+    </div>
+    <label class="field">描述<textarea name="description" maxlength="800" rows="2"></textarea></label>
+    <label class="field">外部记忆检索词<input name="memory_tag" maxlength="120" placeholder="留空时使用项目名称"></label>
+    <label class="field">关键文档<textarea name="key_docs" rows="4" placeholder="每行一个文档 ID、名称或链接，最多 12 条"></textarea></label>
+    <p class="dialog-error error" role="status" id="project-error"></p>
+    <div class="dialog-actions">
+      <button type="button" class="control" data-close>取消</button><button class="control primary" type="submit">保存项目</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="link-dialog" aria-labelledby="link-dialog-title">
+  <h2 id="link-dialog-title"></h2>
+  <form id="link-form">
+    <label class="field">标题<input name="label" maxlength="120" autofocus></label>
+    <label class="field" id="link-url-label">对话链接<input type="url" name="url" maxlength="2048" placeholder="https://"></label>
+    <div class="fields">
+      <label class="field">角色或用途<input name="role" maxlength="80"></label>
+      <label class="field">显示顺序<input name="sort_order" type="number" min="-2147483648" max="2147483647" value="0" required></label>
+    </div>
+    <p class="dialog-error error" role="status" id="link-error"></p>
+    <div class="dialog-actions">
+      <button type="button" class="control" data-close>取消</button><button class="control primary" type="submit">保存绑定</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="picker-dialog" aria-labelledby="picker-dialog-title">
+  <h2 id="picker-dialog-title">绑定已有任务与会话</h2>
+  <form id="picker-form">
+    <div class="segments" id="kinds" role="group" aria-label="会话类别">
+      <label><input class="sr-only" type="radio" name="kind" value="task" checked>桥接任务</label>
+      <label><input class="sr-only" type="radio" name="kind" value="codex">Codex</label>
+      <label><input class="sr-only" type="radio" name="kind" value="agy">Antigravity</label>
+    </div>
+    <label class="search">
+      <span class="sr-only">查找绑定对象</span>
+      <input id="filter" type="search" maxlength="160" placeholder="输入名称或 ID" autocomplete="off" autofocus>
+    </label>
+    <div class="choices" id="choices"></div>
+    <p class="dialog-error error" role="status" id="picker-error"></p>
+    <div class="dialog-actions">
+      <span class="meta" id="picked"></span>
+      <button type="button" class="control" data-close>取消</button><button class="control primary" type="submit" id="commit-links">添加绑定</button>
+    </div>
+  </form>
+</dialog>
+
+<script nonce="__CSP_NONCE__">
+"use strict";
+const $ = (id) => document.getElementById(id);
+const typeNames = {task: "桥接任务", codex: "Codex", agy: "Antigravity", gemini: "Gemini"};
+const phases = {
+  planning: ["规划中", ""], executing: ["执行中", "phase-work"],
+  review: ["待验收", "phase-review"], complete: ["已验收", "phase-complete"],
+};
+const runStates = {
+  queued: "排队中", dispatching: "派发中", running: "运行中", waiting_input: "等待输入",
+  waiting_quota: "等待额度", waiting_memory: "等待记忆", cancelling: "取消中",
+  uncertain: "待确认", completed: "执行完成", failed: "执行失败", cancelled: "已取消",
+};
+const state = {
+  view: "tasks", tasks: null, taskLoad: 0, pendingTasks: new Set(),
+  projects: null, projectListLoad: 0, projectSpaceLoad: 0, selected: null, current: null, projectLoad: 0,
+  prompts: null, editProject: null, editLink: null, editSession: null, editWorktree: null, discovery: 0, picks: new Map(),
+  workspaces: null, workspaceLoad: 0, workspaceBusy: false,
+};
+const tabs = [...$("view-tabs").querySelectorAll("[role=tab]")];
+
+function element(tag, cls, content) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (content !== undefined) node.textContent = content;
+  return node;
+}
+
+function action(label, handler, cls = "") {
+  const node = element("button", "text-action " + cls, label);
+  node.type = "button";
+  node.addEventListener("click", handler);
+  return node;
+}
+
+function link(label, href, cls) {
+  const node = element("a", cls, label);
+  node.href = href;
+  if (href.startsWith("http")) {
+    node.target = "_blank";
+    node.rel = "noopener noreferrer";
+  }
+  return node;
+}
+
+let statusTimer;
+function feedback(message, error = false) {
+  clearTimeout(statusTimer);
+  $("status").textContent = message;
+  $("status").classList.toggle("error", error);
+  if (!error) statusTimer = setTimeout(() => { $("status").textContent = ""; }, 3800);
+}
+
+async function api(path, method = "GET", body) {
+  const options = {method, cache: "no-store", credentials: "same-origin"};
+  if (body !== undefined) {
+    options.headers = {"Content-Type": "application/json"};
+    options.body = JSON.stringify(body);
+  }
+  const response = await fetch("/api/ui" + path, options);
+  if (response.status === 204) return null;
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.message || "请求失败（" + response.status + "）");
+  return data;
+}
+
+function projectPath(id) {
+  return "/projects/" + encodeURIComponent(id);
+}
+
+function showView(view, reference) {
+  const changed = state.view !== view;
+  state.view = view;
+  for (const tab of tabs) {
+    const active = tab.dataset.view === view;
+    tab.setAttribute("aria-selected", String(active));
+    tab.tabIndex = active ? 0 : -1;
+    $(tab.getAttribute("aria-controls")).hidden = !active;
+  }
+  if (changed || reference) window.scrollTo(0, 0);
+  if (view === "tasks") {
+    drawTasks();
+    loadTasks();
+    loadProjects().catch((err) => feedback(err.message, true));
+  }
+  if (view === "projects") refreshProjectSpace(reference).catch((err) => feedback(err.message, true));
+  if (view === "workspaces") {
+    loadWorkspaces();
+    updateCodexSettings();
+  }
+}
+
+for (const tab of tabs) tab.addEventListener("click", () => showView(tab.dataset.view));
+$("view-tabs").addEventListener("keydown", (event) => {
+  const current = tabs.indexOf(event.target);
+  if (current === -1) return;
+  const destinations = {
+    ArrowLeft: (current + tabs.length - 1) % tabs.length,
+    ArrowRight: (current + 1) % tabs.length,
+    Home: 0,
+    End: tabs.length - 1,
+  };
+  const next = destinations[event.key];
+  if (next === undefined) return;
+  event.preventDefault();
+  tabs[next].focus();
+  showView(tabs[next].dataset.view);
+});
+
+function term(value) {
+  return value.trim().toLocaleLowerCase();
+}
+
+function filteredTasks(tasks, filter, search) {
+  const words = term(search).split(/\s+/).filter(Boolean);
+  return tasks.filter((task) => {
+    if (filter === "active" && task.archived) return false;
+    if (filter === "review" && (task.archived || task.phase !== "review")) return false;
+    if (filter === "archived" && !task.archived) return false;
+    const fields = [task.name, task.session_name, task.codex_title, task.source_chat, task.task_id,
+      task.thread_id, ...task.projects.map((project) => project.name)]
+      .filter(Boolean).map(term);
+    return words.every((word) => fields.some((field) => field.includes(word)));
+  });
+}
+
+function codexUrl(id) {
+  return /^[A-Za-z0-9_-]{1,128}$/.test(id) ? "codex://threads/" + id : "";
+}
+
+async function copyText(text, message) {
+  if (typeof text !== "string" && window.ClipboardItem && navigator.clipboard?.write) {
+    // Register the write during the click, even while the prompt is being fetched.
+    const contents = text.then((value) => new Blob([value], {type: "text/plain"}));
+    const item = new ClipboardItem({"text/plain": contents});
+    await Promise.all([contents, navigator.clipboard.write([item])]);
+  } else {
+    await navigator.clipboard.writeText(await text);
+  }
+  feedback(message);
+}
+
+function taskPromptAction(task, project) {
+  const button = action("复制接棒词", () => {
+    const query = project ? "?" + new URLSearchParams({project: project.id}) : "";
+    const path = "/tasks/" + encodeURIComponent(task.task_id) + "/prompts" + query;
+    const prompt = api(path).then((data) => data.gemini_handoff);
+    copyText(prompt, "任务接棒词已复制").catch((err) => {
+      feedback(err instanceof DOMException ? "无法访问剪贴板。" : err.message, true);
+    });
+  });
+  button.dataset.focus = "copy-task-prompt";
+  button.setAttribute("aria-label", "复制「" + taskLabel(task) + "」的接棒词");
+  return button;
+}
+
+function cell(name, mobileLabel) {
+  const node = element("td", "cell-" + name);
+  node.setAttribute("role", "cell");
+  if (mobileLabel) node.append(element("span", "mobile-label", mobileLabel));
+  return node;
+}
+
+function taskChildren(tasks, subagentsOnly = false) {
+  const ids = new Set(tasks.map((task) => task.task_id));
+  const children = new Map();
+  for (const task of tasks) {
+    if (ids.has(task.parent_task_id) && (!subagentsOnly || task.session_role === "subagent")) {
+      if (!children.has(task.parent_task_id)) children.set(task.parent_task_id, []);
+      children.get(task.parent_task_id).push(task);
+    }
+  }
+  return children;
+}
+
+function taskLabel(task) {
+  return task.session_name || task.name;
+}
+
+function sessionRole(task) {
+  if (task.session_role === "subagent") return "↳ 子 Agent";
+  return task.parent_task_id || task.session_name ? "⭐ 主会话" : "";
+}
+
+function appendSourceChat(container, task) {
+  if (task.source_chat) container.append(element("p", "source-chat", "← Gemini「" + task.source_chat + "」"));
+}
+
+const worktreeLabels = {active: "开发中", conflict: "合并冲突", merged: "已合并", removed: "已清理"};
+
+function appendWorktree(container, task) {
+  const tree = task.worktree;
+  if (!tree) return;
+  const section = element("div", "task-worktree");
+  const summary = element("p", "meta wrap");
+  summary.append(element("span", "mono", tree.branch + " → " + tree.base), " · ",
+    element("span", tree.state === "conflict" ? "worktree-conflict" : "", worktreeLabels[tree.state]));
+  section.append(summary);
+  const actions = element("div", "actions");
+  const available = tree.state === "active" || tree.state === "conflict";
+  if (available && tree.exists) actions.append(worktreeAction(task, "merge", "合并到主线"));
+  if (available || (tree.state === "merged" && tree.exists)) {
+    actions.append(worktreeAction(task, "remove", "清理"));
+  }
+  if (actions.childElementCount) section.append(actions);
+  container.append(section);
+}
+
+function worktreeAction(task, operation, label) {
+  const button = action(label, () => showWorktree(task, operation, label), operation === "remove" ? "danger" : "");
+  button.dataset.focus = "worktree-" + operation;
+  button.disabled = state.pendingTasks.has(task.task_id);
+  return button;
+}
+
+function taskRow(task, childToggle = null, nested = false) {
+  const row = element("tr", nested ? "session-child" : "");
+  row.setAttribute("role", "row");
+  row.dataset.taskId = task.task_id;
+  const name = cell("task");
+  const role = sessionRole(task);
+  if (role) name.append(element("span", "session-role", role));
+  name.append(element("strong", "task-label", taskLabel(task)));
+  if (task.session_name && task.session_name !== task.name) name.append(element("p", "meta", task.name));
+  const edit = action("编辑会话", () => showSession(task), "session-edit");
+  edit.dataset.focus = "edit-session";
+  const sessionActions = element("div", "actions");
+  sessionActions.append(edit, taskPromptAction(task));
+  const taskPath = "/tasks/" + encodeURIComponent(task.task_id);
+  sessionActions.append(
+    action(task.archived ? "恢复" : "归档", () => mutateOverview(taskPath + "/archive", "POST", {archived: !task.archived})),
+    action(task.pinned ? "取消置顶" : "置顶", () => mutateOverview(taskPath + "/pin", "POST", {pinned: !task.pinned})),
+  );
+  if (task.can_delete) sessionActions.append(action("删除草稿", () => {
+    if (confirm("删除草稿「" + taskLabel(task) + "」及其记录？")) mutateOverview(taskPath, "DELETE");
+  }, "danger"));
+  name.append(element("span", "meta mono", task.task_id), sessionActions);
+  if (childToggle) name.append(childToggle);
+  appendWorktree(name, task);
+  const phase = cell("phase");
+  const [label, cls] = phases[task.phase] || [task.phase, ""];
+  phase.append(element("span", "phase " + cls, label));
+  const thread = cell("thread", "关联会话");
+  if (task.thread_id) {
+    const id = task.executor === "agy" ? task.thread_id.replace(/^agy:/, "") : task.thread_id;
+    const href = task.executor === "codex" && codexUrl(id);
+    const actions = element("div", "thread-actions");
+    const copy = action("复制 ID", () => {
+      copyText(id, "线程 ID 已复制").catch(() => feedback("无法访问剪贴板，可选中线程 ID 复制。", true));
+    });
+    copy.dataset.focus = "copy-thread";
+    copy.setAttribute("aria-label", "复制 " + task.name + " 的线程 ID");
+    const address = href ? link(task.codex_title || id, href, task.codex_title ? "thread-id" : "thread-id mono") : element("span", "thread-id mono", id);
+    address.title = id;
+    if (href && task.codex_title) address.setAttribute("aria-label", task.codex_title);
+    address.dataset.focus = "thread";
+    actions.append(address, copy);
+    if (task.executor === "codex") {
+      const archive = action("归档会话", async () => {
+        if (state.pendingTasks.has(task.task_id)) return;
+        state.pendingTasks.add(task.task_id);
+        archive.disabled = true;
+        try {
+          await api("/tasks/" + encodeURIComponent(task.task_id) + "/archive-thread", "POST");
+          feedback("已归档「" + taskLabel(task) + "」的会话");
+        } catch (err) {
+          feedback(err.message, true);
+        } finally {
+          state.pendingTasks.delete(task.task_id);
+          archive.disabled = false;
+          loadTasks(true);
+        }
+      });
+      archive.dataset.focus = "archive-thread";
+      archive.setAttribute("aria-label", "归档「" + taskLabel(task) + "」的会话");
+      actions.append(archive);
+    }
+    thread.append(actions);
+  } else {
+    thread.append(element("span", "meta", "未绑定"));
+  }
+  if (task.context_health) {
+    const hint = {ok: "", warn: " · 建议换新", heavy: " · 上下文过重"}[task.context_health];
+    const badge = element("span", "context-badge context-" + task.context_health, task.codex_rollout_mb + " MB" + hint);
+    badge.title = "Codex 会话记录大小";
+    thread.append(badge);
+  }
+  appendSourceChat(thread, task);
+  const projects = cell("projects", "所属项目");
+  const actions = element("div", "project-actions");
+  projects.append(actions);
+  if (task.projects.length) {
+    for (const project of task.projects) {
+      const open = action(project.name, () => showView("projects", project.slug), "wrap");
+      open.dataset.focus = "project-" + project.slug;
+      actions.append(open);
+    }
+  } else {
+    const promote = action("一键转为项目", () => assignTask(task, null, promote));
+    promote.dataset.focus = "convert";
+    const select = element("select");
+    select.dataset.focus = "assign";
+    select.setAttribute("aria-label", "将 " + task.name + " 归入已有项目");
+    const placeholder = element("option", "", "归入已有项目");
+    placeholder.value = "";
+    placeholder.disabled = true;
+    select.append(placeholder);
+    for (const project of state.projects || []) {
+      const option = element("option", "", project.name);
+      option.value = project.id;
+      select.append(option);
+    }
+    select.value = "";
+    select.addEventListener("change", () => assignTask(task, select.value, select));
+    promote.disabled = state.pendingTasks.has(task.task_id);
+    select.disabled = promote.disabled || !state.projects?.length;
+    actions.append(promote, select);
+  }
+  const queue = cell("queue", "desktop_queue");
+  if (task.executor === "codex" && task.desktop_queue_owner) {
+    const control = element("label", "queue-label");
+    const toggle = element("input", "queue-switch");
+    toggle.type = "checkbox";
+    toggle.setAttribute("role", "switch");
+    toggle.setAttribute("aria-label", task.name + " 的 desktop_queue 授权");
+    toggle.dataset.focus = "queue";
+    toggle.checked = task.desktop_queue;
+    toggle.disabled = state.pendingTasks.has(task.task_id);
+    const actors = task.desktop_queue_actors || [task.desktop_queue_owner];
+    control.title = "授权身份 " + actors.map((actor) => actor === "local:owner" ? "本机所有者" : actor).join("、");
+    const status = element("span", "meta", task.desktop_queue ? "已开启" : "已关闭");
+    toggle.addEventListener("change", () => updateQueue(task, toggle, status));
+    control.append(toggle, status);
+    queue.append(control);
+  } else {
+    const reason = task.executor === "codex" ? "配对所有者未确定" : "仅适用于 Codex";
+    queue.append(element("span", "meta", reason));
+  }
+  row.append(name, phase, thread, projects, queue);
+  return row;
+}
+
+async function mutateOverview(path, method, body) {
+  if (state.pendingTasks.has(path)) return;
+  ++state.taskLoad;
+  state.pendingTasks.add(path);
+  try {
+    const result = await api(path, method, body);
+    if (result?.archived_count !== undefined) feedback("已归档 " + result.archived_count + " 项任务");
+  } catch (err) {
+    feedback(err.message, true);
+  } finally {
+    state.pendingTasks.delete(path);
+    await Promise.all([loadTasks(), loadProjects().catch((err) => feedback(err.message, true))]);
+  }
+}
+
+for (const button of document.querySelectorAll("[data-archive-mode]")) {
+  button.addEventListener("click", () => {
+    $("batch-menu").open = false;
+    mutateOverview("/tasks/batch-archive", "POST", {mode: button.dataset.archiveMode, stale_days: 3});
+  });
+}
+
+const expandState = new Map();
+function treeControl(key, label, defaultOpen) {
+  const storageKey = "task-tree:" + key;
+  let saved = expandState.get(key);
+  if (saved === undefined) {
+    try { saved = localStorage.getItem(storageKey); } catch (_) {}
+  }
+  const open = saved == null ? defaultOpen : saved === "open";
+  const button = action((open ? "- " : "+ ") + label, () => {
+    const value = open ? "closed" : "open";
+    expandState.set(key, value);
+    try { localStorage.setItem(storageKey, value); } catch (_) {}
+    drawTasks();
+    [...$("task-list").querySelectorAll("[data-tree-key]")].find(node => node.dataset.treeKey === key)?.focus();
+  }, "tree-toggle");
+  button.dataset.treeKey = key;
+  button.setAttribute("aria-expanded", String(open));
+  return {open, button};
+}
+
+function treeRows(visible, filter, search) {
+  const groups = new Map((state.projects || []).map(project => [project.slug, {...project, tasks: [], active: 0}]));
+  const visibleIds = new Set(visible.map(task => task.task_id));
+  for (const task of state.tasks) {
+    for (const project of task.projects.length ? task.projects : [{slug: "", name: "未归类"}]) {
+      if (!groups.has(project.slug)) groups.set(project.slug, {...project, tasks: [], active: 0});
+      const group = groups.get(project.slug);
+      if (!task.archived) group.active++;
+      if (visibleIds.has(task.task_id)) group.tasks.push(task);
+    }
+  }
+  const rows = [];
+  const byPin = (a, b) => Number(!!b.pinned) - Number(!!a.pinned);
+  for (const group of [...groups.values()].sort(byPin)) {
+    if (!group.tasks.length && (search || filter === "archived" || filter === "review")) continue;
+    const key = "project/" + (group.id || group.slug);
+    const control = treeControl(key, group.name, !!(group.active || group.pinned || search));
+    const header = element("tr", "tree-project");
+    const column = element("td");
+    column.colSpan = 5;
+    const actions = element("div", "actions");
+    actions.append(control.button, element("span", "active-count", group.active + " 活跃"));
+    if (group.id) actions.append(action(group.pinned ? "取消置顶" : "置顶", () =>
+      mutateOverview(projectPath(group.id) + "/pin", "POST", {pinned: !group.pinned})));
+    column.append(actions);
+    header.append(column);
+    rows.push(header);
+    if (!control.open) continue;
+    const sorted = group.tasks.sort(byPin);
+    const children = taskChildren(sorted, true);
+    for (const task of sorted) {
+      if (task.session_role === "subagent" && children.has(task.parent_task_id)) continue;
+      const agents = children.get(task.task_id) || [];
+      const toggle = agents.length && treeControl(key + "/" + task.task_id, agents.length + " 子Agent", !!search);
+      rows.push(taskRow(task, toggle?.button));
+      if (toggle?.open) rows.push(...agents.map(child => taskRow(child, null, true)));
+    }
+  }
+  return rows;
+}
+
+function drawTasks() {
+  if (state.tasks === null) return;
+  const filter = $("task-filters").querySelector("input:checked").value;
+  const search = $("task-search").value.trim();
+  const visible = filteredTasks(state.tasks, filter, search);
+  for (const key of ["active", "review", "archived", "all"]) {
+    $("count-" + key).textContent = filteredTasks(state.tasks, key, "").length;
+  }
+  const count = visible.length === state.tasks.length ? visible.length + " 项任务" : visible.length + " / " + state.tasks.length + " 项任务";
+  if ($("task-count").textContent !== count) $("task-count").textContent = count;
+  const active = document.activeElement;
+  const taskId = active.closest("tr[data-task-id]")?.dataset.taskId;
+  const focus = active.dataset.focus;
+  const rows = treeRows(visible, filter, search);
+  $("task-list").replaceChildren(...rows);
+  if (taskId && focus) {
+    const row = rows.find((node) => node.dataset.taskId === taskId);
+    const replacement = [...(row?.querySelectorAll("[data-focus]") || [])].find((node) => node.dataset.focus === focus);
+    (replacement || $("task-search")).focus({preventScroll: true});
+  }
+  $("tasks-empty").hidden = visible.length > 0;
+  $("tasks-empty").textContent = state.tasks.length ? "没有匹配的任务。" : "暂无桥接任务。";
+}
+
+async function loadTasks(quiet = false) {
+  if (state.pendingTasks.size) return;
+  const request = ++state.taskLoad;
+  try {
+    const {tasks} = await api("/tasks");
+    if (request !== state.taskLoad || state.pendingTasks.size) return;
+    if (JSON.stringify(state.tasks) !== JSON.stringify(tasks)) {
+      state.tasks = tasks;
+      drawTasks();
+    }
+  } catch (err) {
+    if (request !== state.taskLoad) return;
+    if (!state.tasks) $("tasks-empty").textContent = "暂时无法读取任务。";
+    if (!quiet) feedback(err.message, true);
+  }
+}
+
+function updateTask(taskId, changes) {
+  state.tasks = state.tasks.map((task) => task.task_id === taskId ? {...task, ...changes} : task);
+  drawTasks();
+}
+
+async function assignTask(task, projectId, control) {
+  if (state.pendingTasks.has(task.task_id)) return;
+  ++state.taskLoad;
+  state.pendingTasks.add(task.task_id);
+  const controls = [...control.closest("tr").querySelectorAll("button, select, input")];
+  controls.forEach((input) => { input.disabled = true; });
+  let project;
+  try {
+    const data = {task_id: task.task_id};
+    if (projectId) {
+      const target = state.projects.find((item) => item.id === projectId);
+      await api(projectPath(projectId) + "/links/batch", "POST", data);
+      project = target;
+    } else {
+      project = await api("/projects", "POST", data);
+    }
+  } catch (err) {
+    feedback(err.message, true);
+  } finally {
+    state.pendingTasks.delete(task.task_id);
+    if (project) {
+      updateTask(task.task_id, {projects: [{slug: project.slug, name: project.name}]});
+      feedback(projectId ? "已归入「" + project.name + "」" : "已为任务建立项目「" + project.name + "」");
+    } else {
+      drawTasks();
+    }
+    loadTasks(true);
+    loadProjects().catch((err) => feedback(err.message, true));
+  }
+}
+
+async function updateQueue(task, toggle, status) {
+  if (state.pendingTasks.has(task.task_id)) {
+    toggle.checked = task.desktop_queue;
+    return;
+  }
+  ++state.taskLoad;
+  state.pendingTasks.add(task.task_id);
+  toggle.disabled = true;
+  try {
+    const url = "/tasks/" + encodeURIComponent(task.task_id) + "/desktop-queue";
+    const updated = await api(url, "POST", {enabled: toggle.checked});
+    state.pendingTasks.delete(task.task_id);
+    status.textContent = updated.desktop_queue ? "已开启" : "已关闭";
+    toggle.disabled = false;
+    updateTask(task.task_id, updated);
+    feedback(task.name + "的 desktop_queue " + status.textContent);
+  } catch (err) {
+    toggle.checked = task.desktop_queue;
+    toggle.disabled = false;
+    feedback(err.message, true);
+  } finally {
+    state.pendingTasks.delete(task.task_id);
+    loadTasks(true);
+  }
+}
+
+$("task-search").addEventListener("input", drawTasks);
+$("task-filters").addEventListener("change", drawTasks);
+
+function drawProjects() {
+  if (!state.projects) return;
+  const filter = term($("project-search").value);
+  const matches = state.projects.filter((item) => term(item.name).includes(filter) || item.slug.includes(filter));
+  const active = document.activeElement.dataset.projectId;
+  const nodes = matches.map((item) => {
+    const node = element("button", "project-item");
+    node.type = "button";
+    node.dataset.projectId = item.id;
+    node.setAttribute("aria-current", String(item.id === state.selected));
+    node.append(element("strong", "", item.name));
+    const detail = item.link_count + " 项绑定" + (item.active_run_count ? " · " + item.active_run_count + " 条活跃运行" : "");
+    node.append(element("span", "meta", detail));
+    node.addEventListener("click", () => loadProject(item.id).catch((err) => feedback(err.message, true)));
+    return node;
+  });
+  $("projects").replaceChildren(...nodes);
+  if (active) nodes.find((node) => node.dataset.projectId === active)?.focus({preventScroll: true});
+  $("projects-empty").hidden = nodes.length > 0;
+  $("projects-empty").textContent = state.projects.length ? "没有匹配的项目。" : "暂无项目。";
+}
+
+async function loadProjects() {
+  const request = ++state.projectListLoad;
+  try {
+    const {projects} = await api("/projects");
+    if (request !== state.projectListLoad) return;
+    if (JSON.stringify(state.projects) !== JSON.stringify(projects)) {
+      state.projects = projects;
+      drawProjects();
+      if (state.view === "tasks") drawTasks();
+    }
+  } catch (err) {
+    if (request !== state.projectListLoad) return;
+    if (!state.projects) $("projects-empty").textContent = "暂时无法读取项目。";
+    throw err;
+  }
+}
+
+function linkKey(row) {
+  return row.kind + "\u0000" + row.target_id;
+}
+
+function visitLink(row) {
+  if (row.kind === "codex") return codexUrl(row.target_id);
+  if (!row.url) return "";
+  try {
+    const url = new URL(row.url);
+    if (["http:", "https:"].includes(url.protocol) && !url.username && !url.password) return url.href;
+  } catch (_) {
+    return "";
+  }
+  return "";
+}
+
+function showTask(taskId) {
+  $("task-search").value = taskId;
+  $("task-filters").querySelector("[value=all]").checked = true;
+  showView("tasks");
+  $("task-search").focus();
+}
+
+function drawDetail(project) {
+  $("project-name").textContent = project.name;
+  $("project-slug").textContent = project.slug;
+  $("project-description").textContent = project.description;
+  $("project-description").hidden = !project.description;
+  $("memory-tag").textContent = project.memory_tag || project.name;
+  $("key-docs").replaceChildren(...project.key_docs.map((doc) => element("li", "", doc)));
+  $("no-docs").hidden = project.key_docs.length > 0;
+  $("no-links").hidden = project.links.length > 0;
+  const tasks = new Map(project.tasks.map((task) => [task.task_id, task]));
+  const children = taskChildren(project.tasks);
+  const taskLinks = new Map(project.links.filter((entry) => entry.kind === "task").map((entry) => [entry.target_id, entry]));
+  const entries = project.links.flatMap((entry) => {
+    const task = entry.kind === "task" && tasks.get(entry.target_id);
+    if (!task) return [entry];
+    if (children.has(task.parent_task_id)) return [];
+    return [entry, ...(children.get(task.task_id) || []).map((child) => taskLinks.get(child.task_id))];
+  });
+  $("links").replaceChildren(...entries.map((entry) => {
+    const task = entry.kind === "task" ? tasks.get(entry.target_id) : null;
+    const title = task ? taskLabel(task) : entry.label || entry.target_id;
+    const visit = visitLink(entry);
+    const row = element("li", task?.parent_task_id ? "link-row session-child" : "link-row");
+    const info = element("div", "wrap");
+    const name = task ? action(title, () => showTask(entry.target_id), "wrap") :
+      visit ? link(title, visit, "link-title") : element("strong", "link-title", title);
+    info.append(name);
+    if (task) {
+      if (task.name !== title) info.append(element("p", "meta", task.name));
+      if (task.thread_id) {
+        const href = codexUrl(task.thread_id);
+        const caption = task.codex_title ? "Codex · " + task.codex_title : "打开 Codex 会话";
+        const address = href ? link(caption, href, "thread-id") : element("span", "thread-id", caption);
+        address.title = task.thread_id;
+        if (href) address.setAttribute("aria-label", caption);
+        const thread = element("div", "thread-actions");
+        thread.append(address);
+        info.append(thread);
+      }
+      appendSourceChat(info, task);
+    }
+    if (entry.target_id !== title) {
+      info.append(element("p", "meta mono", entry.target_id));
+    }
+    const metrics = [task && entry.label, entry.role, phases[task?.phase]?.[0], task?.plan_version && "计划 v" + task.plan_version,
+      runStates[task?.latest_run?.state]].filter(Boolean);
+    if (metrics.length) info.append(element("p", "meta", metrics.join(" · ")));
+    if (task?.latest_run?.summary) info.append(element("p", "meta", task.latest_run.summary));
+    const actions = element("div", "actions");
+    if (entry.kind === "agy" && !visit) {
+      actions.append(action("复制 ID", () => {
+        copyText(entry.target_id, "会话 ID 已复制").catch(() => feedback("无法访问剪贴板，可选中会话 ID 复制。", true));
+      }));
+    }
+    if (task) actions.append(taskPromptAction(task, project), action("编辑会话", () => showSession(task)));
+    actions.append(action(task ? "编辑绑定" : "编辑", () => showLink(entry)), action("解绑", () => removeLink(project, entry), "danger"));
+    const role = task && sessionRole(task);
+    row.append(element("span", role ? "session-role" : "meta", role || typeNames[entry.kind]), info, actions);
+    return row;
+  }));
+  $("project-empty").hidden = true;
+  $("project").hidden = false;
+}
+
+async function loadProject(id) {
+  const request = ++state.projectLoad;
+  const same = id && state.current?.id === id;
+  state.selected = id;
+  state.prompts = null;
+  drawProjects();
+  if (!same) {
+    state.current = null;
+    $("project").hidden = true;
+    $("project-empty").hidden = false;
+    $("project-empty-message").textContent = id ? "正在读取项目…" : "创建项目或从任务总览归类任务。";
+    $("preview").open = false;
+    $("gemini-preview").textContent = "";
+    $("codex-preview").textContent = "";
+  }
+  if (!id) return;
+  try {
+    const project = await api(projectPath(id));
+    if (request !== state.projectLoad) return;
+    state.current = project;
+    drawDetail(project);
+    if ($("preview").open) await preview();
+  } catch (err) {
+    if (request !== state.projectLoad) return;
+    $("project-empty-message").textContent = "暂时无法读取项目。";
+    throw err;
+  }
+}
+
+async function refreshProjectSpace(reference = state.selected) {
+  const request = ++state.projectSpaceLoad;
+  const detailRequest = state.projectLoad;
+  await loadProjects();
+  if (request !== state.projectSpaceLoad || detailRequest !== state.projectLoad || state.view !== "projects" || !state.projects) return;
+  const project = state.projects.find((item) => item.id === reference || item.slug === reference);
+  await loadProject(project?.id || state.projects[0]?.id);
+}
+
+$("project-search").addEventListener("input", drawProjects);
+
+function showProject(project = null) {
+  state.editProject = project;
+  $("project-dialog-title").textContent = project ? "编辑项目" : "新建项目";
+  $("project-error").textContent = "";
+  const fields = $("project-form").elements;
+  for (const key of ["slug", "name", "description", "memory_tag"]) fields[key].value = project?.[key] || "";
+  fields.key_docs.value = project?.key_docs.join("\n") || "";
+  $("project-dialog").showModal();
+}
+
+async function submit(form, error, operation) {
+  const control = form.querySelector("[type=submit]");
+  if (control.disabled) return;
+  const cancel = form.querySelector("[data-close]");
+  control.disabled = cancel.disabled = true;
+  error.textContent = "";
+  try {
+    await operation();
+  } catch (err) {
+    if (form.closest("dialog").open) error.textContent = err.message;
+    else feedback(err.message, true);
+  } finally {
+    control.disabled = cancel.disabled = false;
+    if (form.id === "picker-form") picked();
+  }
+}
+
+function showWorktree(task, operation, label) {
+  state.editWorktree = {task, operation};
+  $("worktree-dialog-title").textContent = label;
+  $("worktree-submit").textContent = label;
+  $("worktree-target").textContent = task.worktree.branch + " → " + task.worktree.base;
+  $("worktree-strategy").hidden = operation !== "merge";
+  $("worktree-form").reset();
+  $("worktree-error").textContent = "";
+  $("worktree-dialog").showModal();
+}
+
+$("worktree-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  submit(event.currentTarget, $("worktree-error"), async () => {
+    const {task, operation} = state.editWorktree;
+    const id = task.task_id;
+    const strategy = $("worktree-form").elements.strategy.value;
+    const body = operation === "merge" ? {strategy} : {};
+    ++state.taskLoad;
+    state.pendingTasks.add(id);
+    try {
+      const result = await api("/tasks/" + encodeURIComponent(id) + "/worktree/" + operation, "POST", body);
+      if (result.state === "conflict") {
+        throw new Error("主线已恢复。请在 worktree 解决冲突：" + result.conflict_files.join("、"));
+      }
+      $("worktree-dialog").close();
+      if (result.cleanup_error) {
+        feedback("已合并，清理未完成。" + result.cleanup_error.message, true);
+      } else {
+        feedback(result.state === "merged" ? "已合并到 " + result.base : "已清理 worktree");
+      }
+    } finally {
+      state.pendingTasks.delete(id);
+      loadTasks(true);
+    }
+  });
+});
+
+async function showSession(task) {
+  try {
+    const {tasks} = await api("/tasks");
+    const current = tasks.find((item) => item.task_id === task.task_id);
+    if (!current) throw new Error("任务不可访问");
+    const dialog = $("session-dialog");
+    if (dialog.open) return;
+    state.editSession = current;
+    const fields = $("session-form").elements;
+    fields.session_name.value = current.session_name;
+    fields.source_chat.value = current.source_chat;
+    fields.session_role.value = current.session_role;
+    const parents = tasks.filter((item) => !item.parent_task_id && item.task_id !== current.task_id);
+    fields.parent_task_id.replaceChildren(new Option("无 · 顶层任务", ""), ...parents.map(
+      (parent) => new Option(taskLabel(parent), parent.task_id),
+    ));
+    fields.parent_task_id.value = current.parent_task_id;
+    fields.parent_task_id.disabled = tasks.some((item) => item.parent_task_id === current.task_id);
+    $("session-error").textContent = "";
+    dialog.showModal();
+  } catch (err) {
+    feedback(err.message, true);
+  }
+}
+
+$("session-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  submit(event.target, $("session-error"), async () => {
+    const task = state.editSession;
+    const fields = Object.fromEntries(new FormData(event.target));
+    await api("/tasks/" + encodeURIComponent(task.task_id) + "/session", "PATCH", fields);
+    $("session-dialog").close();
+    await loadTasks();
+    if (state.view === "projects") await refreshProjectSpace();
+    feedback("会话已保存");
+  });
+});
+
+$("new-project").addEventListener("click", () => showProject());
+$("edit-project").addEventListener("click", () => showProject(state.current));
+$("project-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  submit(event.currentTarget, $("project-error"), async () => {
+    const form = Object.fromEntries(new FormData(event.target));
+    form.key_docs = form.key_docs.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+    const previous = state.editProject;
+    const saved = await api(previous ? projectPath(previous.id) : "/projects", previous ? "PATCH" : "POST", form);
+    $("project-dialog").close();
+    showView("projects", saved.id);
+    feedback("项目已保存");
+  });
+});
+
+$("delete-project").addEventListener("click", async () => {
+  const project = state.current;
+  if (!project || !confirm("删除项目「" + project.name + "」及其绑定？")) return;
+  try {
+    await api(projectPath(project.id), "DELETE");
+    await refreshProjectSpace();
+    feedback("项目已删除");
+  } catch (err) {
+    feedback(err.message, true);
+  }
+});
+
+function showLink(entry = null) {
+  state.editLink = entry;
+  $("link-dialog-title").textContent = entry ? "编辑绑定" : "添加 Gemini 对话";
+  $("link-error").textContent = "";
+  const fields = $("link-form").elements;
+  fields.label.value = entry?.label || "";
+  fields.url.value = entry?.url || "";
+  fields.url.required = !entry || entry.kind === "gemini";
+  fields.url.disabled = entry?.kind === "task" || entry?.kind === "codex";
+  $("link-url-label").hidden = fields.url.disabled;
+  fields.role.value = entry?.role || "";
+  fields.sort_order.value = entry?.sort_order ?? 0;
+  $("link-dialog").showModal();
+}
+
+$("add-gemini").addEventListener("click", () => showLink());
+$("link-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  submit(event.currentTarget, $("link-error"), async () => {
+    const current = state.current;
+    const entry = state.editLink;
+    const data = Object.fromEntries(new FormData(event.target));
+    data.sort_order = Number(data.sort_order);
+    const root = projectPath(current.id) + "/links";
+    if (entry) {
+      if (entry.kind === "gemini" && entry.target_id === entry.url) data.target_id = data.url.trim();
+      await api(root + "/" + encodeURIComponent(entry.id), "PATCH", data);
+    } else {
+      await api(root, "POST", {...data, kind: "gemini"});
+    }
+    $("link-dialog").close();
+    await refreshProjectSpace(current.id);
+    feedback("绑定已保存");
+  });
+});
+
+async function removeLink(project, entry) {
+  if (!confirm("解除「" + (entry.label || entry.target_id) + "」与此项目的绑定？")) return;
+  try {
+    await api(projectPath(project.id) + "/links/" + encodeURIComponent(entry.id), "DELETE");
+    await refreshProjectSpace(project.id);
+    feedback("已解绑");
+  } catch (err) {
+    feedback(err.message, true);
+  }
+}
+
+async function preview() {
+  const project = state.current;
+  const request = state.projectLoad;
+  if (!project) return null;
+  const data = state.prompts || await api(projectPath(project.id) + "/prompts");
+  if (state.current !== project || request !== state.projectLoad) return null;
+  state.prompts = data;
+  $("gemini-preview").textContent = data.gemini;
+  $("codex-preview").textContent = data.codex_agy;
+  return data;
+}
+
+async function copyPrompt(kind) {
+  let data;
+  try {
+    data = await preview();
+  } catch (err) {
+    feedback(err.message, true);
+    return;
+  }
+  if (!data) return;
+  try {
+    await copyText(data[kind], "提示词已复制");
+  } catch (_) {
+    $("preview").open = true;
+    $("preview").scrollIntoView({block: "nearest"});
+    feedback("无法访问剪贴板，可在预览中选取并复制。", true);
+  }
+}
+
+$("copy-gemini").addEventListener("click", () => copyPrompt("gemini"));
+$("copy-codex").addEventListener("click", () => copyPrompt("codex_agy"));
+$("preview").addEventListener("toggle", () => {
+  if ($("preview").open) preview().catch((err) => feedback(err.message, true));
+});
+
+function picked() {
+  $("picked").textContent = "已选 " + state.picks.size + " 项";
+  $("commit-links").disabled = !state.picks.size;
+}
+
+let filterTimer;
+async function discover() {
+  const request = ++state.discovery;
+  const kind = $("kinds").querySelector("input:checked").value;
+  $("choices").replaceChildren(element("p", "empty", "正在查找…"));
+  $("picker-error").textContent = "";
+  try {
+    const result = await api("/discovery/" + kind + "?q=" + encodeURIComponent($("filter").value.trim()));
+    if (request !== state.discovery || !$("picker-dialog").open) return;
+    const linked = new Set(state.current.links.map(linkKey));
+    const choices = result.items.map((entry) => {
+      const key = linkKey(entry);
+      const option = element("label", "choice");
+      const check = element("input");
+      check.type = "checkbox";
+      check.checked = linked.has(key) || state.picks.has(key);
+      check.disabled = linked.has(key);
+      check.addEventListener("change", () => {
+        if (check.checked && state.picks.size >= 100) {
+          check.checked = false;
+          $("picker-error").textContent = "一次最多添加 100 项。";
+          return;
+        }
+        if (check.checked) {
+          state.picks.set(key, {kind: entry.kind, target_id: entry.target_id, label: entry.label.slice(0, 120)});
+        } else {
+          state.picks.delete(key);
+        }
+        picked();
+      });
+      const description = element("span", "wrap", entry.label || entry.target_id);
+      if (entry.label) description.append(element("span", "meta mono", " · " + entry.target_id));
+      if (check.disabled) description.append(element("span", "meta", " · 已绑定"));
+      option.append(check, description);
+      return option;
+    });
+    $("choices").replaceChildren(...(choices.length ? choices : [element("p", "empty", "未找到匹配项。")]));
+  } catch (err) {
+    if (request !== state.discovery || !$("picker-dialog").open) return;
+    $("choices").replaceChildren();
+    $("picker-error").textContent = err.message;
+  }
+}
+
+$("discover").addEventListener("click", () => {
+  $("kinds").querySelector("[value=task]").checked = true;
+  state.picks.clear();
+  $("filter").value = "";
+  picked();
+  $("picker-dialog").showModal();
+  discover();
+});
+$("kinds").addEventListener("change", () => {
+  clearTimeout(filterTimer);
+  $("filter").value = "";
+  discover();
+});
+$("filter").addEventListener("input", () => {
+  ++state.discovery;
+  clearTimeout(filterTimer);
+  filterTimer = setTimeout(discover, 180);
+});
+$("picker-dialog").addEventListener("close", () => {
+  ++state.discovery;
+  clearTimeout(filterTimer);
+});
+$("picker-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  submit(event.currentTarget, $("picker-error"), async () => {
+    const current = state.current;
+    const added = await api(projectPath(current.id) + "/links/batch", "POST", {links: [...state.picks.values()]});
+    $("picker-dialog").close();
+    await refreshProjectSpace(current.id);
+    feedback("已添加 " + added.links.length + " 项绑定");
+  });
+});
+
+function drawWorkspaceCandidates() {
+  if (!state.workspaces) return;
+  const filter = term($("candidate-search").value);
+  const paths = state.workspaces.candidates.filter((path) => term(path).includes(filter));
+  $("workspace-candidates").replaceChildren(...paths.map((path) => {
+    const add = action("添加", () => saveWorkspace("POST", path));
+    add.setAttribute("aria-label", "添加工作区 " + path);
+    add.disabled = state.workspaceBusy;
+    const item = element("li", "workspace-row");
+    item.append(element("span", "wrap mono", path), add);
+    return item;
+  }));
+  const status = $("workspace-candidate-status");
+  status.hidden = paths.length > 0;
+  status.textContent = state.workspaces.candidates_error ||
+    (state.workspaces.candidates.length ? "没有匹配的目录。" : "暂未发现可添加的目录。");
+}
+
+function drawWorkspaces() {
+  if (!state.workspaces) return;
+  const sources = {primary: "主工作区，由配置文件登记", config: "由配置文件登记", custom: "自定义工作区", worktree: "任务 worktree"};
+  const rows = state.workspaces.workspaces.map((entry) => {
+    const item = element("li", "workspace-row");
+    const description = element("div", "wrap");
+    description.append(element("div", "mono", entry.path), element("p", "meta", sources[entry.source]));
+    item.append(description);
+    const mode = document.createElement("select");
+    mode.setAttribute("aria-label", "工作区权限 " + entry.path);
+    mode.add(new Option("读写", "rw"));
+    mode.add(new Option("只读", "ro"));
+    mode.value = entry.mode;
+    mode.disabled = state.workspaceBusy;
+    mode.addEventListener("change", () => saveWorkspace("PATCH", entry.path, mode.value));
+    item.append(mode);
+    if (entry.removable) {
+      const remove = action("移除", () => saveWorkspace("DELETE", entry.path), "danger");
+      remove.disabled = state.workspaceBusy;
+      remove.setAttribute("aria-label", "移除工作区 " + entry.path);
+      item.append(remove);
+    }
+    return item;
+  });
+  $("workspace-list").replaceChildren(...rows);
+  $("workspace-empty").hidden = rows.length > 0;
+  $("workspace-empty").textContent = "暂无工作区。";
+  drawWorkspaceCandidates();
+}
+
+async function loadWorkspaces() {
+  if (state.workspaceBusy) return;
+  const request = ++state.workspaceLoad;
+  try {
+    const data = await api("/workspaces");
+    if (request !== state.workspaceLoad) return;
+    state.workspaces = data;
+    drawWorkspaces();
+  } catch (err) {
+    if (request !== state.workspaceLoad) return;
+    if (!state.workspaces) {
+      $("workspace-empty").textContent = "暂时无法读取工作区。";
+      $("workspace-candidate-status").textContent = "暂时无法读取近期目录。";
+    }
+    feedback(err.message, true);
+  }
+}
+
+async function saveWorkspace(method, path, mode) {
+  if (state.workspaceBusy) return;
+  ++state.workspaceLoad;
+  state.workspaceBusy = true;
+  const form = $("workspace-form");
+  const submitButton = form.querySelector("[type=submit]");
+  submitButton.disabled = true;
+  drawWorkspaces();
+  try {
+    const entry = await api(mode ? "/workspaces/mode" : "/workspaces", method, {path, mode});
+    const data = state.workspaces || {workspaces: [], candidates: []};
+    if (mode) {
+      data.workspaces = data.workspaces.map((item) => item.path === path ? entry : item);
+      feedback("已更新工作区权限");
+    } else if (entry) {
+      if (!data.workspaces.some((item) => item.path === entry.path)) data.workspaces.push(entry);
+      data.candidates = data.candidates.filter((item) => item !== entry.path && !item.startsWith(entry.path + "/"));
+      if (form.elements.path.value.trim() === path) form.reset();
+      feedback("已添加工作区");
+    } else {
+      data.workspaces = data.workspaces.filter((item) => item.path !== path);
+      feedback("已移除工作区");
+    }
+    state.workspaces = data;
+  } catch (err) {
+    feedback(err.message, true);
+  } finally {
+    state.workspaceBusy = false;
+    submitButton.disabled = false;
+    drawWorkspaces();
+    loadWorkspaces();
+  }
+}
+
+let codexSettingsBusy = false;
+async function updateCodexSettings(changes) {
+  if (codexSettingsBusy) return;
+  codexSettingsBusy = true;
+  const fields = $("codex-fields");
+  const status = $("codex-settings-status");
+  fields.disabled = true;
+  status.textContent = changes ? "正在保存…" : "正在读取…";
+  try {
+    const data = await api("/settings/codex", changes ? "PATCH" : "GET", changes);
+    $("codex-models").replaceChildren(...data.available_models.map(value => new Option(value, value)));
+    $("codex-effort").replaceChildren(...data.available_efforts.map(value => new Option(value, value)));
+    $("codex-model").value = data.default_codex_model;
+    $("codex-effort").value = data.default_codex_reasoning_effort;
+    status.textContent = changes ? "已保存，新建 Codex 会话将使用此设置。" : "";
+  } catch (err) {
+    status.textContent = err.message;
+  } finally {
+    fields.disabled = !$("codex-effort").options.length;
+    codexSettingsBusy = false;
+  }
+}
+$("codex-settings").addEventListener("submit", (event) => {
+  event.preventDefault();
+  updateCodexSettings({
+    default_codex_model: $("codex-model").value,
+    default_codex_reasoning_effort: $("codex-effort").value,
+  });
+});
+$("workspace-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  saveWorkspace("POST", event.currentTarget.elements.path.value.trim());
+});
+$("candidate-search").addEventListener("input", drawWorkspaceCandidates);
+
+for (const control of document.querySelectorAll("[data-close]")) {
+  const dialog = control.closest("dialog");
+  control.addEventListener("click", () => dialog.close());
+  dialog.addEventListener("cancel", (event) => {
+    if (control.disabled) event.preventDefault();
+  });
+}
+
+let pairingLoad = 0;
+let pairingBusy = false;
+
+function drawPairings(pending) {
+  const list = $("pairing-list");
+  const existing = new Map([...list.children].map(row => [row.dataset.reference, row]));
+  pending.forEach(({reference, client_name, client_id, expires_at}, index) => {
+    let row = existing.get(reference);
+    if (!row) {
+      row = element("li", "pairing-row");
+      row.dataset.reference = reference;
+      const details = element("div", "wrap");
+      details.append(element("code", "", reference), element("p", "meta"));
+      const approve = action("批准", () => approvePairing(reference));
+      approve.setAttribute("aria-label", "批准 " + reference);
+      row.append(details, approve);
+    }
+    const seconds = Math.max(0, expires_at - Math.floor(Date.now() / 1000));
+    row.querySelector(".meta").textContent = (client_name || client_id) + " · 剩余 " + seconds + " 秒";
+    if (list.children[index] !== row) list.insertBefore(row, list.children[index] || null);
+    existing.delete(reference);
+  });
+  for (const row of existing.values()) row.remove();
+}
+
+async function loadPairings() {
+  const request = ++pairingLoad;
+  try {
+    const {oauth_mode, pending} = await api("/oauth/pending");
+    if (request !== pairingLoad) return;
+    const count = $("pairing-count");
+    count.textContent = pending.length === 20 ? "20+" : String(pending.length);
+    count.hidden = !pending.length;
+    const local = oauth_mode === "local";
+    $("pairing-fields").hidden = $("pairing-submit").hidden = !local;
+    $("pairing-status").textContent = !local ? "当前未启用本机 OAuth 配对。" :
+      pending.length ? "请核对配对页上的编号，再批准连接。" : "暂无待批准的连接。";
+    drawPairings(pending);
+  } catch (err) {
+    if (request !== pairingLoad) return;
+    $("pairing-count").hidden = true;
+    $("pairing-list").replaceChildren();
+    $("pairing-status").textContent = "无法读取配对请求：" + err.message;
+  }
+}
+
+async function approvePairing(reference) {
+  if (pairingBusy) return;
+  pairingBusy = true;
+  $("pairing-fields").disabled = $("pairing-submit").disabled = true;
+  const result = $("pairing-feedback");
+  result.classList.remove("error");
+  result.textContent = "正在批准…";
+  try {
+    const data = await api("/oauth/approve", "POST", {reference});
+    result.textContent = data.message;
+    if ($("pairing-reference").value.trim().toUpperCase() === data.reference) $("pairing-form").reset();
+  } catch (err) {
+    result.classList.add("error");
+    result.textContent = err.message;
+  } finally {
+    await loadPairings();
+    pairingBusy = false;
+    $("pairing-fields").disabled = $("pairing-submit").disabled = false;
+  }
+}
+
+$("open-pairing").addEventListener("click", () => {
+  $("pairing-feedback").textContent = "";
+  $("pairing-dialog").showModal();
+  loadPairings();
+});
+$("pairing-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  approvePairing($("pairing-reference").value.trim());
+});
+$("refresh").addEventListener("click", () => {
+  showView(state.view);
+  loadPairings();
+});
+function refreshVisible() {
+  if (document.hidden) return;
+  loadPairings();
+  if (state.view === "tasks" && !document.querySelector("dialog[open]")) loadTasks(true);
+}
+window.addEventListener("focus", refreshVisible);
+document.addEventListener("visibilitychange", refreshVisible);
+setInterval(refreshVisible, 3000);
+loadPairings();
+showView("tasks");
+</script>
+</body>
+</html>

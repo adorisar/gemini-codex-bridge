@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Gemini 成果收图</title>
+<style>
+  body { width: 300px; margin: 14px; font: 14px system-ui; color-scheme: light dark; }
+  form:not([hidden]) { display: grid; gap: 8px; margin: 0 0 14px; }
+  input:not([type=checkbox]) { box-sizing: border-box; width: 100%; }
+  section { border-top: 1px solid #8886; padding-top: 12px; }
+  p { margin: 0 0 8px; }
+</style>
+<script src="settings.js" defer></script>
+<script src="shared.js" defer></script>
+<script src="popup.js" defer></script>
+</head>
+<body>
+<p id="availability">正在读取当前对话…</p>
+<form id="chat" hidden>
+  <label><input type="checkbox" id="auto-images"> 在当前对话自动收图</label>
+  <label for="task-id">状态提醒的任务 ID（可留空）</label>
+  <input type="text" id="task-id" maxlength="36" autocomplete="off" spellcheck="false">
+  <button type="submit">保存任务绑定</button>
+</form>
+<section>
+  <form id="credentials">
+    <label for="event-token">桥接状态密钥</label>
+    <input type="password" id="event-token" autocomplete="off" maxlength="54" spellcheck="false">
+    <div><button type="submit">保存密钥</button> <button type="button" id="clear-token">移除密钥</button></div>
+  </form>
+</section>
+<p id="status" role="status"></p>
+</body>
+</html>

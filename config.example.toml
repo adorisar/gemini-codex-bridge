@@ -1,0 +1,48 @@
+# Copy to a private file such as ~/.config/gemini-codex-bridge/config.toml.
+# Replace the workspace with an existing directory. Keep state outside all workspaces.
+workspace = "~/Projects/example-project"
+extra_workspaces = [] # Optional existing directories, e.g. ["~/Projects/another-project"]
+state = "~/Library/Application Support/GeminiCodexBridge"
+port = 8376 # Loopback HTTP panel and optional OAuth MCP
+profile = "local-default"
+
+codex = ["codex", "app-server"]
+default_codex_model = "gpt-6.2-sol" # Replace with any model available in your local Codex CLI
+default_codex_reasoning_effort = "high"
+# codex_desktop_cli = "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex"
+desktop_queue_wake = true
+default_desktop_queue = false # Prefer opting in per task using the desktop_queue grant.
+max_concurrent_runs = 3
+
+agy = [] # To enable ACP, use ["agy", "acp", "--sandbox"].
+agy_prompt_timeout_seconds = 3600
+check_commands = [] # Extra trusted command prefixes for workspace checks.
+
+macos_notifications = false
+# macos_notifier = "~/Applications/Gemini Codex Bridge.app/Contents/MacOS/gemini-codex-bridge-app"
+
+# Optional Google Drive for desktop mount. Use an existing directory outside all workspaces and state.
+# drive_mirror_dir = "~/Library/CloudStorage/GoogleDrive-ACCOUNT/My Drive/BridgeOutputs"
+# drive_mirror_staging_dir = "~/Library/CloudStorage/GoogleDrive-ACCOUNT/My Drive/BridgeStaging"
+drive_mirror_keep = 5
+
+# Optional stdio MCP command and arguments. Legacy hikari is read when this key is omitted.
+# An explicit empty array disables external memory even if a legacy value also exists.
+memory_server = []
+
+# Optional media preview helpers and per-thread result directories.
+# result_ffmpeg = "/opt/homebrew/bin/ffmpeg"
+# result_inspector = "/Users/you/bin/inspect-frame"
+
+[result_roots]
+# "THREAD_ID" = "delivery"
+
+# Keep this table empty for local stdio and the loopback panel.
+[oauth]
+# For remote Gemini, set local pairing (docs/oauth-remote.md).
+# mode = "local"
+# issuer = "https://bridge.example.com"
+# resource = "https://bridge.example.com/mcp"
+# For an external issuer, omit mode and set issuer, resource, jwks and, if needed, creators.
+# jwks = "https://id.example.com/.well-known/jwks.json"
+# creators = ["IDENTITY_FROM_PRINCIPAL_COMMAND"]
